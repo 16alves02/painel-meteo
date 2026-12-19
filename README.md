@@ -9,6 +9,14 @@ backend.
 
 ![Vista desktop](https://painel-meteo-16alves02.vercel.app/screenshot-desktop.png)
 
+![Desktop view in English](https://painel-meteo-16alves02.vercel.app/screenshot-desktop-en.png)
+
+**PT/EN:** interface bilingue com interruptor PT/EN no cabeçalho - a escolha
+fica guardada no navegador e pode ser partilhada por link com `?lang=en` ou
+`?lang=pt`. / Bilingual interface with a PT/EN switch in the header - the
+choice is stored in the browser and can be shared by link with `?lang=en` or
+`?lang=pt`.
+
 ![Vista mobile](https://painel-meteo-16alves02.vercel.app/screenshot-mobile.png)
 
 ## O problema
@@ -21,6 +29,8 @@ hora local do local pesquisado (não na hora do navegador).
 
 ## Funcionalidades
 
+- **PT/EN real:** todas as strings, condições WMO, dias da semana, cardeais
+  e coordenadas traduzidos; datas e números em pt-PT ou en-GB.
 - **Cidade por defeito** ao abrir: Oliveira de Azeméis.
 - **Pesquisa de cidade** com sugestões em tempo real (geocoding da
   Open-Meteo, resultados em português), navegável por teclado
@@ -144,7 +154,8 @@ src/
     forecast.ts            URLs, próximas horas, junção de séries
     format.ts              formatação pt-PT (temperaturas, vento, datas)
     sky.ts                 tema da carta (cor do céu) a partir dos dados reais
-    weatherCodes.ts        códigos WMO traduzidos para pt-PT
+    weatherCodes.ts        códigos WMO traduzidos para pt-PT e inglês
+    i18n.ts                dicionários PT/EN, ?lang= e persistência
     types.ts               tipos partilhados
     *.test.ts              testes Vitest da lógica pura
 ```

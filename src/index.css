@@ -372,6 +372,57 @@ a:hover {
   line-height: 1.4;
 }
 
+/* Interruptor de idioma: placa da carta, como a pesquisa. */
+.header-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  flex: 1 1 300px;
+  max-width: 400px;
+}
+
+.header-tools .city-search {
+  width: 100%;
+  flex: none;
+  max-width: none;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--sheet);
+  box-shadow: 4px 4px 0 rgba(4, 18, 38, 0.45);
+  overflow: hidden;
+}
+
+.lang-toggle button {
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-toggle button + button {
+  border-left: 2px solid var(--ink);
+}
+
+.lang-toggle button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.lang-toggle button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: -3px;
+}
+
 /* ---------- Pesquisa de cidade ---------- */
 
 .city-search {
@@ -1256,6 +1307,16 @@ a:hover {
   .city-search {
     flex: none;
     max-width: none;
+  }
+
+  .header-tools {
+    flex: none;
+    max-width: none;
+    align-items: stretch;
+  }
+
+  .lang-toggle {
+    align-self: flex-start;
   }
 
   .chart-scale-left {

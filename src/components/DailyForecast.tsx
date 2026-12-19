@@ -1,16 +1,19 @@
 import { formatDay, formatHour, formatPercent, formatTemperature } from '../lib/format';
 import { temperatureRangeBar } from '../lib/forecast';
 import type { DailyPoint } from '../lib/types';
+import { messages, type Lang } from '../lib/i18n';
 import { getWeatherInfo } from '../lib/weatherCodes';
 import { DropletIcon, WeatherIcon } from './WeatherIcon';
 
 interface DailyForecastProps {
+  lang: Lang;
   days: DailyPoint[];
   /** Data local de hoje ("2026-12-19"), para rotular o primeiro dia. */
   today: string;
 }
 
-export function DailyForecast({ days, today }: DailyForecastProps) {
+export function DailyForecast({ lang, days, today }: DailyForecastProps) {
+  const t = messages[lang];
   const mins = days.map((day) => day.temperatureMin).filter((v): v is number => v !== null);
   const maxs = days.map((day) => day.temperatureMax).filter((v): v is number => v !== null);
   const weekMin = mins.length > 0 ? Math.min(...mins) : 0;
@@ -19,20 +22,17 @@ export function DailyForecast({ days, today }: DailyForecastProps) {
   return (
     <section className="panel panel-daily" aria-labelledby="daily-heading">
       <div className="panel-header">
-        <h2 id="daily-heading">Próximos {days.length || 7} dias</h2>
-        <p className="panel-note">mín. - máx. em °C, barra à escala da semana</p>
+        <h2 id="daily-heading">{t.dailyHeading(days.length || 7)}</h2>
+        <p className="panel-note">{t.dailyNote}</p>
       </div>
 
       {days.length === 0 ? (
-        <p className="panel-empty">
-          A Open-Meteo não devolveu dias para este local. Atualiza a leitura ou
-          pesquisa outra cidade.
-        </p>
+        <p className="panel-empty">{t.dailyEmpty}</p>
       ) : (
         <>
           <ol className="daily-list">
             {days.map((day) => {
-              const info = getWeatherInfo(day.weatherCode);
+              const info = getWeatherInfo(day.weatherCode, lang);
               const bar = temperatureRangeBar(
                 day.temperatureMin,
                 day.temperatureMax,
@@ -45,15 +45,15 @@ export function DailyForecast({ days, today }: DailyForecastProps) {
                 <li key={day.date} className={isToday ? 'daily-item is-today' : 'daily-item'}>
                   <div className="daily-day">
                     <p className="daily-day-name">
-                      {isToday ? 'Hoje' : formatDay(day.date)}
+                      {isToday ? t.today : formatDay(day.date, lang)}
                     </p>
                     <p className="daily-day-condition">{info.label}</p>
                     {(day.sunrise || day.sunset) && (
                       <p className="daily-sun">
-                        <span className="visually-hidden">Nascer do sol </span>
+                        <span className="visually-hidden">{t.sunriseSr}</span>
                         <span aria-hidden="true">↑ </span>
                         {formatHour(day.sunrise)}
-                        <span className="visually-hidden">, pôr do sol </span>
+                        <span className="visually-hidden">{t.sunsetSr}</span>
                         <span aria-hidden="true">, ↓ </span>
                         {formatHour(day.sunset)}
                       </p>
@@ -66,9 +66,7 @@ export function DailyForecast({ days, today }: DailyForecastProps) {
                     {rain !== null ? (
                       <>
                         <DropletIcon />
-                        <span className="visually-hidden">
-                          Probabilidade máxima de precipitação:{' '}
-                        </span>
+                        <span className="visually-hidden">{t.precipMaxSr}</span>
                         {formatPercent(rain)}
                       </>
                     ) : (
@@ -79,7 +77,10 @@ export function DailyForecast({ days, today }: DailyForecastProps) {
                   <div
                     className="daily-range"
                     role="img"
-                    aria-label={`Mínima de ${formatTemperature(day.temperatureMin)} e máxima de ${formatTemperature(day.temperatureMax)} graus Celsius`}
+                    aria-label={t.rangeAria(
+                      formatTemperature(day.temperatureMin),
+                      formatTemperature(day.temperatureMax),
+                    )}
                   >
                     <span className="daily-min" aria-hidden="true">
                       {formatTemperature(day.temperatureMin)}
@@ -101,7 +102,7 @@ export function DailyForecast({ days, today }: DailyForecastProps) {
             })}
           </ol>
           <p className="daily-scale" aria-hidden="true">
-            <span>escala da semana: {formatTemperature(weekMin)}</span>
+            <span>{t.weekScale(formatTemperature(weekMin))}</span>
             <span>{formatTemperature(weekMax)}</span>
           </p>
         </>

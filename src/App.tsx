@@ -3,6 +3,8 @@ import { CitySearch } from './components/CitySearch';
 import { CurrentWeather } from './components/CurrentWeather';
 import { DailyForecast } from './components/DailyForecast';
 import { HourlyForecast } from './components/HourlyForecast';
+import { LanguageToggle } from './components/LanguageToggle';
+import { localeFor, messages, useLanguage, type Lang } from './lib/i18n';
 import { fetchForecast } from './lib/api';
 import { selectNextHours } from './lib/forecast';
 import { skyTheme } from './lib/sky';
@@ -24,9 +26,16 @@ type ForecastState =
   | { status: 'ready'; forecast: Forecast }
   | { status: 'error'; message: string };
 
-/** 40.839 -> "40,84° N"; -8.476 -> "8,48° O" (coordenadas da carta). */
-function formatCoordinate(value: number, positive: string, negative: string): string {
-  const degrees = Math.abs(value).toFixed(2).replace('.', ',');
+/** 40.839 -> "40,84° N" (pt) / "40.84° N" (en), coordenadas da carta. */
+function formatCoordinate(
+  value: number,
+  positive: string,
+  negative: string,
+  lang: Lang,
+): string {
+  const degrees = Math.abs(value)
+    .toFixed(2)
+    .replace('.', lang === 'en' ? '.' : ',');
   return `${degrees}° ${value >= 0 ? positive : negative}`;
 }
 
@@ -36,12 +45,12 @@ function formatCoordinate(value: number, positive: string, negative: string): st
  * nos bordos são as coordenadas reais do local escolhido, ±1 grau -
  * é a moldura de uma carta sinótica, não um céu fotográfico.
  */
-function ChartBackdrop({ place }: { place: Place }) {
+function ChartBackdrop({ lang, place }: { lang: Lang; place: Place }) {
   const longitudes = [-1, 0, 1].map((offset) =>
-    formatCoordinate(place.longitude + offset, 'E', 'O'),
+    formatCoordinate(place.longitude + offset, 'E', lang === 'en' ? 'W' : 'O', lang),
   );
   const latitudes = [1, 0, -1].map((offset) =>
-    formatCoordinate(place.latitude + offset, 'N', 'S'),
+    formatCoordinate(place.latitude + offset, 'N', 'S', lang),
   );
 
   return (
@@ -73,6 +82,8 @@ function ChartBackdrop({ place }: { place: Place }) {
 }
 
 export default function App() {
+  const [lang, setLang] = useLanguage();
+  const t = messages[lang];
   const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [state, setState] = useState<ForecastState>({ status: 'loading' });
   const [refreshCount, setRefreshCount] = useState(0);
@@ -92,7 +103,7 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetchForecast(place, controller.signal)
+    fetchForecast(place, controller.signal, lang)
       .then((forecast) => {
         if (!controller.signal.aborted) setState({ status: 'ready', forecast });
       })
@@ -103,13 +114,13 @@ export default function App() {
           message:
             error instanceof Error
               ? error.message
-              : 'Não foi possível carregar a previsão. Tenta novamente.',
+              : messages[lang].forecastErrorFallback,
         });
       });
 
     return () => controller.abort();
     // refreshCount força um novo pedido para o mesmo local ("Atualizar").
-  }, [place, refreshCount]);
+  }, [place, refreshCount, lang]);
 
   const forecast = state.status === 'ready' ? state.forecast : null;
   const nextHours = forecast
@@ -132,10 +143,10 @@ export default function App() {
 
   return (
     <div className="app" data-sky={sky}>
-      <ChartBackdrop place={place} />
+      <ChartBackdrop lang={lang} place={place} />
 
       <a className="skip-link" href="#conteudo">
-        Saltar para a previsão
+        {t.skip}
       </a>
 
       <div className="app-shell">
@@ -151,22 +162,22 @@ export default function App() {
               </svg>
             </p>
             <div>
-              <h1 className="brand-name">Painel Meteo</h1>
-              <p className="brand-tagline">
-                Boletim do tempo em pt-PT: °C, km/h e a hora do local, não a do
-                navegador.
-              </p>
+              <h1 className="brand-name">{t.brand}</h1>
+              <p className="brand-tagline">{t.tagline}</p>
             </div>
           </div>
-          <CitySearch onSelect={handleSelect} />
+          <div className="header-tools">
+            <LanguageToggle lang={lang} label={t.language} onChange={setLang} />
+            <CitySearch lang={lang} onSelect={handleSelect} />
+          </div>
         </header>
 
         <main id="conteudo" className="sheet" tabIndex={-1}>
           <p className="visually-hidden" role="status" aria-live="polite">
             {state.status === 'loading'
-              ? `A carregar a previsão para ${place.name}…`
+              ? t.statusLoading(place.name)
               : state.status === 'ready'
-                ? `Previsão carregada para ${place.name}.`
+                ? t.statusReady(place.name)
                 : ''}
           </p>
 
@@ -174,11 +185,8 @@ export default function App() {
             <section className="state-panel" aria-busy="true">
               <p className="state-spinner" aria-hidden="true" />
               <div>
-                <h2>A pedir a previsão de {place.name} à Open-Meteo…</h2>
-                <p>
-                  Um pedido só: condições de agora, as próximas 12 horas e os
-                  próximos 7 dias.
-                </p>
+                <h2>{t.loadingTitle(place.name)}</h2>
+                <p>{t.loadingBody}</p>
               </div>
             </section>
           )}
@@ -186,14 +194,14 @@ export default function App() {
           {state.status === 'error' && (
             <section className="state-panel state-panel-error" role="alert">
               <div>
-                <h2>A previsão de {place.name} não chegou</h2>
+                <h2>{t.errorTitle(place.name)}</h2>
                 <p>{state.message}</p>
                 <button
                   type="button"
                   className="button-primary"
                   onClick={handleRefresh}
                 >
-                  Tentar outra vez
+                  {t.retry}
                 </button>
               </div>
             </section>
@@ -202,6 +210,7 @@ export default function App() {
           {state.status === 'ready' && forecast && (
             <>
               <CurrentWeather
+                lang={lang}
                 place={place}
                 current={forecast.current}
                 timezone={forecast.timezone}
@@ -209,8 +218,9 @@ export default function App() {
               />
 
               <div className="forecast-grid">
-                <HourlyForecast hours={nextHours} currentTime={forecast.current.time} />
+                <HourlyForecast lang={lang} hours={nextHours} currentTime={forecast.current.time} />
                 <DailyForecast
+                  lang={lang}
                   days={forecast.daily}
                   today={forecast.current.time.slice(0, 10)}
                 />
@@ -222,13 +232,27 @@ export default function App() {
                   className="button-secondary"
                   onClick={handleRefresh}
                 >
-                  Atualizar leitura
+                  {t.refresh}
                 </button>
                 <p className="app-actions-note">
-                  Leitura das {forecast.current.time.slice(11, 16)} de{' '}
-                  {forecast.current.time.slice(8, 10)}/{forecast.current.time.slice(5, 7)}/
-                  {forecast.current.time.slice(0, 4)}, hora local de {place.name}.
-                  Valores de modelo, arredondados à unidade.
+                  {t.readingNote(
+                    forecast.current.time.slice(11, 16),
+                    new Intl.DateTimeFormat(localeFor(lang), {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    }).format(
+                      new Date(
+                        Date.UTC(
+                          Number(forecast.current.time.slice(0, 4)),
+                          Number(forecast.current.time.slice(5, 7)) - 1,
+                          Number(forecast.current.time.slice(8, 10)),
+                        ),
+                      ),
+                    ),
+                    place.name,
+                  )}
                 </p>
               </div>
             </>
@@ -237,14 +261,13 @@ export default function App() {
 
         <footer className="app-footer">
           <p>
-            Dados e geocodificação:{' '}
+            {t.footerData}{' '}
             <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
               Open-Meteo
             </a>{' '}
-            (CC BY 4.0). A previsão é uma estimativa de modelo - a estação mais
-            próxima pode ler outra coisa, sobretudo no vento e na chuva.
+            {t.footerNote}
           </p>
-          <p className="app-footer-tech">React + TypeScript + Vite, testes com Vitest</p>
+          <p className="app-footer-tech">{t.footerTech}</p>
         </footer>
       </div>
     </div>

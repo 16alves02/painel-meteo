@@ -10,11 +10,15 @@ const GEOCODING_BASE = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_BASE = 'https://api.open-meteo.com/v1/forecast';
 
 /** URL de pesquisa de cidades (geocoding), resultados em português. */
-export function buildGeocodingUrl(query: string, count = 5): string {
+export function buildGeocodingUrl(
+  query: string,
+  count = 5,
+  lang: 'pt' | 'en' = 'pt',
+): string {
   const params = new URLSearchParams({
     name: query.trim(),
     count: String(count),
-    language: 'pt',
+    language: lang,
     format: 'json',
   });
   return `${GEOCODING_BASE}?${params.toString()}`;

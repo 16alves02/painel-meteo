@@ -12,6 +12,7 @@ import {
   type DailySeries,
   type HourlySeries,
 } from './forecast';
+import { messages, type Lang } from './i18n';
 import type { Forecast, Place } from './types';
 
 interface GeocodingResponse {
@@ -42,23 +43,31 @@ interface ForecastResponse {
   daily: DailySeries;
 }
 
-async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+async function fetchJson<T>(url: string, signal?: AbortSignal, lang: Lang = 'pt'): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, { signal });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new Error('Sem ligação ao serviço meteorológico. Verifica a tua internet.', { cause: error });
+    throw new Error(messages[lang].apiNoConnection, { cause: error });
   }
   if (!response.ok) {
-    throw new Error(`O serviço meteorológico respondeu com erro (${response.status}).`);
+    throw new Error(messages[lang].apiServiceError(response.status));
   }
   return (await response.json()) as T;
 }
 
 /** Pesquisa cidades pelo nome. Devolve [] quando não há resultados. */
-export async function searchCities(query: string, signal?: AbortSignal): Promise<Place[]> {
-  const data = await fetchJson<GeocodingResponse>(buildGeocodingUrl(query), signal);
+export async function searchCities(
+  query: string,
+  signal?: AbortSignal,
+  lang: Lang = 'pt',
+): Promise<Place[]> {
+  const data = await fetchJson<GeocodingResponse>(
+    buildGeocodingUrl(query, 5, lang),
+    signal,
+    lang,
+  );
   if (!data.results) return [];
   return data.results.map((result) => ({
     id: result.id,
@@ -72,13 +81,18 @@ export async function searchCities(query: string, signal?: AbortSignal): Promise
 }
 
 /** Previsão completa (atual, horária e diária) para um local. */
-export async function fetchForecast(place: Place, signal?: AbortSignal): Promise<Forecast> {
+export async function fetchForecast(
+  place: Place,
+  signal?: AbortSignal,
+  lang: Lang = 'pt',
+): Promise<Forecast> {
   const data = await fetchJson<ForecastResponse>(
     buildForecastUrl(place.latitude, place.longitude),
     signal,
+    lang,
   );
   if (!data.current || !data.hourly || !data.daily) {
-    throw new Error('A resposta do serviço meteorológico veio incompleta.');
+    throw new Error(messages[lang].apiIncomplete);
   }
   return {
     timezone: data.timezone,

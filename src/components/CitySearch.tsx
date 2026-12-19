@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { searchCities } from '../lib/api';
+import { messages, type Lang } from '../lib/i18n';
 import type { Place } from '../lib/types';
 
 interface CitySearchProps {
+  lang: Lang;
   onSelect: (place: Place) => void;
 }
 
@@ -21,7 +23,8 @@ const DEBOUNCE_MS = 350;
  * Padrão combobox/listbox: setas para navegar, Enter para escolher,
  * Escape para fechar; o estado é anunciado a leitores de ecrã.
  */
-export function CitySearch({ onSelect }: CitySearchProps) {
+export function CitySearch({ lang, onSelect }: CitySearchProps) {
+  const t = messages[lang];
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ status: 'idle' });
   const [open, setOpen] = useState(false);
@@ -38,7 +41,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
     const timer = window.setTimeout(() => {
       setState({ status: 'loading' });
       setOpen(true);
-      searchCities(trimmed, controller.signal)
+      searchCities(trimmed, controller.signal, lang)
         .then((places) => {
           setState(places.length > 0 ? { status: 'results', places } : { status: 'empty' });
           setHighlighted(places.length > 0 ? 0 : -1);
@@ -48,7 +51,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
           setState({
             status: 'error',
-            message: error instanceof Error ? error.message : 'Erro inesperado na pesquisa.',
+            message: error instanceof Error ? error.message : messages[lang].searchUnexpectedError,
           });
           setOpen(true);
         });
@@ -58,7 +61,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, lang]);
 
   const places = state.status === 'results' ? state.places : [];
 
@@ -91,19 +94,19 @@ export function CitySearch({ onSelect }: CitySearchProps) {
 
   const statusMessage =
     state.status === 'loading'
-      ? 'A pesquisar cidades…'
+      ? t.searching
       : state.status === 'empty'
-        ? `Sem resultados para "${query.trim()}". Tenta outro nome.`
+        ? t.noResultsStatus(query.trim())
         : state.status === 'error'
           ? state.message
           : state.status === 'results'
-            ? `${places.length} ${places.length === 1 ? 'cidade encontrada' : 'cidades encontradas'}. Usa as setas e Enter para escolher.`
+            ? t.resultsStatus(places.length)
             : '';
 
   return (
     <div className="city-search">
       <label htmlFor="city-search-input" className="city-search-label">
-        Mudar de local
+        {t.searchLabel}
       </label>
       <div className="city-search-field">
         <svg
@@ -132,7 +135,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
           aria-autocomplete="list"
           aria-describedby={statusId}
           autoComplete="off"
-          placeholder="Nome da cidade - ex.: Porto"
+          placeholder={t.searchPlaceholder}
           value={query}
           onChange={(event) => {
             const value = event.target.value;
@@ -160,12 +163,9 @@ export function CitySearch({ onSelect }: CitySearchProps) {
 
       {open && state.status !== 'idle' && (
         <div className="city-search-dropdown">
-          {state.status === 'loading' && <p className="city-search-note">A pesquisar cidades…</p>}
+          {state.status === 'loading' && <p className="city-search-note">{t.searching}</p>}
           {state.status === 'empty' && (
-            <p className="city-search-note">
-              Sem resultados para “{query.trim()}”. Verifica a ortografia ou tenta uma cidade
-              próxima.
-            </p>
+            <p className="city-search-note">{t.noResultsNote(query.trim())}</p>
           )}
           {state.status === 'error' && (
             <p className="city-search-note city-search-note-error" role="alert">
@@ -173,7 +173,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
             </p>
           )}
           {state.status === 'results' && (
-            <ul id={listboxId} role="listbox" aria-label="Cidades encontradas">
+            <ul id={listboxId} role="listbox" aria-label={t.citiesFound}>
               {places.map((place, index) => (
                 <li
                   key={place.id}
@@ -196,10 +196,14 @@ export function CitySearch({ onSelect }: CitySearchProps) {
                     {[place.admin1, place.country].filter(Boolean).join(', ')}
                   </span>
                   <span className="city-search-option-coords" aria-hidden="true">
-                    {Math.abs(place.latitude).toFixed(2).replace('.', ',')}°{' '}
+                    {Math.abs(place.latitude)
+                      .toFixed(2)
+                      .replace('.', lang === 'en' ? '.' : ',')}°{' '}
                     {place.latitude >= 0 ? 'N' : 'S'}, {' '}
-                    {Math.abs(place.longitude).toFixed(2).replace('.', ',')}°{' '}
-                    {place.longitude >= 0 ? 'E' : 'O'}
+                    {Math.abs(place.longitude)
+                      .toFixed(2)
+                      .replace('.', lang === 'en' ? '.' : ',')}°{' '}
+                    {place.longitude >= 0 ? 'E' : lang === 'en' ? 'W' : 'O'}
                   </span>
                 </li>
               ))}

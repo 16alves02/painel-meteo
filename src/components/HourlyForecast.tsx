@@ -1,10 +1,12 @@
 import { formatHour, formatPercent, formatTemperature } from '../lib/format';
 import { hourlyCurvePoints, isCurrentHour, type CurvePoint } from '../lib/forecast';
 import type { HourlyPoint } from '../lib/types';
+import { messages, type Lang } from '../lib/i18n';
 import { getWeatherInfo } from '../lib/weatherCodes';
 import { DropletIcon, WeatherIcon } from './WeatherIcon';
 
 interface HourlyForecastProps {
+  lang: Lang;
   hours: HourlyPoint[];
   currentTime: string;
 }
@@ -31,13 +33,18 @@ function smoothPath(points: CurvePoint[]): string {
   return path;
 }
 
-export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
+export function HourlyForecast({ lang, hours, currentTime }: HourlyForecastProps) {
+  const t = messages[lang];
   const curve = hourlyCurvePoints(hours, CURVE_WIDTH, CURVE_HEIGHT);
   const line = smoothPath(curve);
   const temperatures = curve.map((point) => point.temperature);
   const curveSummary =
     curve.length >= 2
-      ? `Curva de temperatura das próximas ${hours.length} horas: entre ${formatTemperature(Math.min(...temperatures))} e ${formatTemperature(Math.max(...temperatures))} graus Celsius. Os valores hora a hora estão na tabela seguinte.`
+      ? t.curveSummary(
+          hours.length,
+          formatTemperature(Math.min(...temperatures)),
+          formatTemperature(Math.max(...temperatures)),
+        )
       : '';
   const gridRows = [0.25, 0.5, 0.75];
 
@@ -62,7 +69,7 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
   );
   const labelCounts = new Map<string, number>();
   for (const point of hours) {
-    const label = getWeatherInfo(point.weatherCode).label;
+    const label = getWeatherInfo(point.weatherCode, lang).label;
     labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
   }
   const dominant = [...labelCounts.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -70,15 +77,12 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
   return (
     <section className="panel panel-hourly" aria-labelledby="hourly-heading">
       <div className="panel-header">
-        <h2 id="hourly-heading">Próximas {hours.length || 12} horas</h2>
-        <p className="panel-note">hora local, gota = prob. de precipitação</p>
+        <h2 id="hourly-heading">{t.hourlyHeading(hours.length || 12)}</h2>
+        <p className="panel-note">{t.hourlyNote}</p>
       </div>
 
       {hours.length === 0 ? (
-        <p className="panel-empty">
-          A Open-Meteo não devolveu horas para este local. Atualiza a leitura ou
-          pesquisa outra cidade.
-        </p>
+        <p className="panel-empty">{t.hourlyEmpty}</p>
       ) : (
         <>
           {line && (
@@ -142,26 +146,28 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
               </svg>
               <figcaption className="hourly-curve-caption" aria-hidden="true">
                 <span>
-                  máx. {formatTemperature(Math.max(...temperatures))}, mín.{' '}
-                  {formatTemperature(Math.min(...temperatures))} neste troço
+                  {t.captionMaxMin(
+                    formatTemperature(Math.max(...temperatures)),
+                    formatTemperature(Math.min(...temperatures)),
+                  )}
                 </span>
-                <span>temperatura hora a hora, °C</span>
+                <span>{t.captionTemp}</span>
               </figcaption>
             </figure>
           )}
 
           <ol className="hourly-list">
             {hours.map((point) => {
-              const info = getWeatherInfo(point.weatherCode);
+              const info = getWeatherInfo(point.weatherCode, lang);
               const now = isCurrentHour(point, currentTime);
               const rain = point.precipitationProbability;
               return (
                 <li key={point.time} className={now ? 'hourly-item is-now' : 'hourly-item'}>
-                  <p className="hourly-time">{now ? 'Agora' : formatHour(point.time)}</p>
+                  <p className="hourly-time">{now ? t.now : formatHour(point.time)}</p>
                   <WeatherIcon category={info.category} title={info.label} className="hourly-icon" />
                   <p
                     className="hourly-temperature"
-                    aria-label={`${formatTemperature(point.temperature)} graus Celsius`}
+                    aria-label={t.tempAria(formatTemperature(point.temperature))}
                   >
                     {formatTemperature(point.temperature)}
                   </p>
@@ -169,7 +175,7 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
                     {rain !== null ? (
                       <>
                         <DropletIcon />
-                        <span className="visually-hidden">Probabilidade de precipitação: </span>
+                        <span className="visually-hidden">{t.precipSr}</span>
                         {formatPercent(rain)}
                       </>
                     ) : (
@@ -184,30 +190,32 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
           <dl className="hourly-summary">
             {firstHour && lastHour && tempDelta !== null && (
               <div>
-                <dt>Temperatura no troço</dt>
+                <dt>{t.summaryTemp}</dt>
                 <dd>
-                  {formatTemperature(firstHour.temperature)} agora,{' '}
-                  {formatTemperature(lastHour.temperature)} às{' '}
-                  {formatHour(lastHour.time)} (
-                  {tempDelta > 0 ? `+${tempDelta}` : tempDelta}°)
+                  {t.summaryTempValue(
+                    formatTemperature(firstHour.temperature),
+                    formatTemperature(lastHour.temperature),
+                    formatHour(lastHour.time),
+                    tempDelta > 0 ? `+${tempDelta}` : String(tempDelta),
+                  )}
                 </dd>
               </div>
             )}
             {wettest && wettest.precipitationProbability !== null && (
               <div>
-                <dt>Precipitação mais provável</dt>
+                <dt>{t.wettest}</dt>
                 <dd>
-                  {formatPercent(wettest.precipitationProbability)} às{' '}
-                  {formatHour(wettest.time)}
+                  {t.wettestValue(
+                    formatPercent(wettest.precipitationProbability),
+                    formatHour(wettest.time),
+                  )}
                 </dd>
               </div>
             )}
             {dominant && (
               <div>
-                <dt>Condição dominante</dt>
-                <dd>
-                  {dominant[0]} em {dominant[1]} de {hours.length} horas
-                </dd>
+                <dt>{t.dominant}</dt>
+                <dd>{t.dominantValue(dominant[0], dominant[1], hours.length)}</dd>
               </div>
             )}
           </dl>

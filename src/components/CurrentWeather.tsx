@@ -7,10 +7,12 @@ import {
   windCardinal,
 } from '../lib/format';
 import type { CurrentWeather as CurrentWeatherData, DailyPoint, Place } from '../lib/types';
+import { messages, type Lang } from '../lib/i18n';
 import { getWeatherInfo } from '../lib/weatherCodes';
 import { WeatherIcon } from './WeatherIcon';
 
 interface CurrentWeatherProps {
+  lang: Lang;
   place: Place;
   current: CurrentWeatherData;
   timezone: string;
@@ -18,13 +20,14 @@ interface CurrentWeatherProps {
   today?: DailyPoint;
 }
 
-/** 40.839, -8.476 -> "40,839° N, 8,476° O" */
-function formatCoordinates(place: Place): string {
-  const lat = `${Math.abs(place.latitude).toFixed(3).replace('.', ',')}° ${
+/** 40.839, -8.476 -> "40,839° N, 8,476° O" (pt) / "40.839° N, 8.476° W" (en) */
+function formatCoordinates(place: Place, lang: Lang): string {
+  const decimal = lang === 'en' ? '.' : ',';
+  const lat = `${Math.abs(place.latitude).toFixed(3).replace('.', decimal)}° ${
     place.latitude >= 0 ? 'N' : 'S'
   }`;
-  const lon = `${Math.abs(place.longitude).toFixed(3).replace('.', ',')}° ${
-    place.longitude >= 0 ? 'E' : 'O'
+  const lon = `${Math.abs(place.longitude).toFixed(3).replace('.', decimal)}° ${
+    place.longitude >= 0 ? 'E' : lang === 'en' ? 'W' : 'O'
   }`;
   return `${lat}, ${lon}`;
 }
@@ -41,7 +44,7 @@ function minutesOfDay(isoLocal: string | null | undefined): number | null {
  * Bússola do vento: a seta entra pelo rumo de onde o vento sopra
  * (direção real da API, em graus) e aponta para o centro.
  */
-function WindCompass({ direction }: { direction: number }) {
+function WindCompass({ direction, lang }: { direction: number; lang: Lang }) {
   return (
     <svg className="wind-compass" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <circle cx="32" cy="32" r="27" className="wind-compass-ring" />
@@ -49,7 +52,7 @@ function WindCompass({ direction }: { direction: number }) {
       <text x="32" y="17" className="wind-compass-label">N</text>
       <text x="48" y="35" className="wind-compass-label">E</text>
       <text x="32" y="52" className="wind-compass-label">S</text>
-      <text x="16" y="35" className="wind-compass-label">O</text>
+      <text x="16" y="35" className="wind-compass-label">{lang === 'en' ? 'W' : 'O'}</text>
       <g transform={`rotate(${direction} 32 32)`}>
         <path d="M32 9v17" className="wind-compass-needle" />
         <path d="M27.5 21 32 29l4.5-8Z" className="wind-compass-arrow" />
@@ -64,14 +67,17 @@ function WindCompass({ direction }: { direction: number }) {
  * nascer e o pôr do sol reais assinalado, e a hora da leitura marcada.
  */
 function DaylightScale({
+  lang,
   sunrise,
   sunset,
   currentTime,
 }: {
+  lang: Lang;
   sunrise: string;
   sunset: string;
   currentTime: string;
 }) {
+  const t = messages[lang];
   const rise = minutesOfDay(sunrise);
   const set = minutesOfDay(sunset);
   const now = minutesOfDay(currentTime);
@@ -86,7 +92,7 @@ function DaylightScale({
     <div
       className="daylight"
       role="img"
-      aria-label={`Nascer do sol às ${formatHour(sunrise)}, pôr do sol às ${formatHour(sunset)}: ${hours} horas e ${minutes} minutos de luz.`}
+      aria-label={t.daylightAria(formatHour(sunrise), formatHour(sunset), hours, minutes)}
     >
       <div className="daylight-track" aria-hidden="true">
         <span className="daylight-span" style={{ left: `${left}%`, width: `${width}%` }} />
@@ -97,7 +103,7 @@ function DaylightScale({
       <p className="daylight-labels" aria-hidden="true">
         <span>00:00</span>
         <span className="daylight-hours">
-          {hours} h {String(minutes).padStart(2, '0')} de luz
+          {t.daylightHours(hours, String(minutes).padStart(2, '0'))}
         </span>
         <span>24:00</span>
       </p>
@@ -105,27 +111,27 @@ function DaylightScale({
   );
 }
 
-export function CurrentWeather({ place, current, timezone, today }: CurrentWeatherProps) {
-  const info = getWeatherInfo(current.weatherCode);
+export function CurrentWeather({ lang, place, current, timezone, today }: CurrentWeatherProps) {
+  const t = messages[lang];
+  const info = getWeatherInfo(current.weatherCode, lang);
   const placeMeta = [place.admin1, place.country].filter(Boolean).join(', ');
   const apparentDiff =
     Math.round(current.apparentTemperature) - Math.round(current.temperature);
   const apparentDetail =
     apparentDiff === 0
-      ? 'igual à temperatura do ar'
+      ? t.feelsEqual
       : apparentDiff < 0
-        ? `${Math.abs(apparentDiff)}° abaixo da temperatura do ar`
-        : `${apparentDiff}° acima da temperatura do ar`;
+        ? t.feelsBelow(Math.abs(apparentDiff))
+        : t.feelsAbove(apparentDiff);
 
   return (
     <section className="current" aria-labelledby="current-heading">
       <div className="current-strip">
         <p className="current-strip-when">
-          Leitura de {formatLocalDateTime(current.time)} - hora local (
-          {timezone.replace('_', ' ')})
+          {t.readingOf(formatLocalDateTime(current.time, lang), timezone.replace('_', ' '))}
         </p>
         <p className="current-strip-coords">
-          {formatCoordinates(place)}, cód. WMO {current.weatherCode}
+          {formatCoordinates(place, lang)}, {t.wmoCode(current.weatherCode)}
         </p>
       </div>
 
@@ -139,7 +145,7 @@ export function CurrentWeather({ place, current, timezone, today }: CurrentWeath
           <div className="current-reading">
             <p
               className="current-temperature"
-              aria-label={`Temperatura atual: ${formatTemperature(current.temperature)} graus Celsius`}
+              aria-label={t.currentTempAria(formatTemperature(current.temperature))}
             >
               {formatTemperature(current.temperature).replace('°', '')}
               <span className="current-unit" aria-hidden="true">
@@ -154,11 +160,15 @@ export function CurrentWeather({ place, current, timezone, today }: CurrentWeath
               />
               <p className="current-condition-label">{info.label}</p>
               <p className="current-condition-detail">
-                {current.isDay ? 'De dia' : 'De noite'} no local
-                {today &&
-                  today.temperatureMin !== null &&
-                  today.temperatureMax !== null &&
-                  `, hoje entre ${formatTemperature(today.temperatureMin)} e ${formatTemperature(today.temperatureMax)}`}
+                {t.conditionDetail(
+                  current.isDay,
+                  today && today.temperatureMin !== null
+                    ? formatTemperature(today.temperatureMin)
+                    : null,
+                  today && today.temperatureMax !== null
+                    ? formatTemperature(today.temperatureMax)
+                    : null,
+                )}
               </p>
             </div>
           </div>
@@ -166,7 +176,7 @@ export function CurrentWeather({ place, current, timezone, today }: CurrentWeath
 
         <dl className="readings">
           <div className="reading">
-            <dt>Sensação térmica</dt>
+            <dt>{t.feelsLike}</dt>
             <dd>
               <span className="reading-value">
                 {formatTemperature(current.apparentTemperature)}
@@ -175,41 +185,44 @@ export function CurrentWeather({ place, current, timezone, today }: CurrentWeath
             </dd>
           </div>
           <div className="reading">
-            <dt>Humidade relativa</dt>
+            <dt>{t.humidity}</dt>
             <dd>
               <span className="reading-value">{formatPercent(current.humidity)}</span>
               <span className="reading-detail">
                 {current.humidity >= 85
-                  ? 'ar quase saturado'
+                  ? t.humiditySaturated
                   : current.humidity >= 60
-                    ? 'ar húmido'
+                    ? t.humidityHumid
                     : current.humidity >= 40
-                      ? 'ar moderado'
-                      : 'ar seco'}
+                      ? t.humidityModerate
+                      : t.humidityDry}
               </span>
             </dd>
           </div>
           <div className="reading reading-wind">
-            <dt>Vento a 10 m</dt>
+            <dt>{t.windAt10m}</dt>
             <dd>
               <span className="reading-value">{formatWindSpeed(current.windSpeed)}</span>
               <span className="reading-detail">
-                de {windCardinal(current.windDirection)} (
-                {Math.round(current.windDirection)}°)
+                {t.windFrom(
+                  windCardinal(current.windDirection, lang),
+                  Math.round(current.windDirection),
+                )}
               </span>
             </dd>
-            <WindCompass direction={current.windDirection} />
+            <WindCompass direction={current.windDirection} lang={lang} />
           </div>
           {today && today.sunrise && today.sunset && (
             <div className="reading reading-sun">
-              <dt>Sol de hoje</dt>
+              <dt>{t.sunToday}</dt>
               <dd>
                 <span className="reading-value">
                   {formatHour(today.sunrise)} - {formatHour(today.sunset)}
                 </span>
-                <span className="reading-detail">nascer - pôr do sol</span>
+                <span className="reading-detail">{t.sunriseSunset}</span>
               </dd>
               <DaylightScale
+                lang={lang}
                 sunrise={today.sunrise}
                 sunset={today.sunset}
                 currentTime={current.time}
