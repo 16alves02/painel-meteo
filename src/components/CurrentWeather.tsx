@@ -18,7 +18,7 @@ interface CurrentWeatherProps {
   today?: DailyPoint;
 }
 
-/** 40.839, -8.476 -> "40,839° N · 8,476° O" */
+/** 40.839, -8.476 -> "40,839° N, 8,476° O" */
 function formatCoordinates(place: Place): string {
   const lat = `${Math.abs(place.latitude).toFixed(3).replace('.', ',')}° ${
     place.latitude >= 0 ? 'N' : 'S'
@@ -26,7 +26,7 @@ function formatCoordinates(place: Place): string {
   const lon = `${Math.abs(place.longitude).toFixed(3).replace('.', ',')}° ${
     place.longitude >= 0 ? 'E' : 'O'
   }`;
-  return `${lat} · ${lon}`;
+  return `${lat}, ${lon}`;
 }
 
 /** "2026-12-19T07:53" -> minutos desde a meia-noite; null se inválido. */
@@ -125,7 +125,7 @@ export function CurrentWeather({ place, current, timezone, today }: CurrentWeath
           {timezone.replace('_', ' ')})
         </p>
         <p className="current-strip-coords">
-          {formatCoordinates(place)} · cód. WMO {current.weatherCode}
+          {formatCoordinates(place)}, cód. WMO {current.weatherCode}
         </p>
       </div>
 
@@ -158,7 +158,7 @@ export function CurrentWeather({ place, current, timezone, today }: CurrentWeath
                 {today &&
                   today.temperatureMin !== null &&
                   today.temperatureMax !== null &&
-                  ` · hoje entre ${formatTemperature(today.temperatureMin)} e ${formatTemperature(today.temperatureMax)}`}
+                  `, hoje entre ${formatTemperature(today.temperatureMin)} e ${formatTemperature(today.temperatureMax)}`}
               </p>
             </div>
           </div>

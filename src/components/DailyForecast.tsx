@@ -54,7 +54,7 @@ export function DailyForecast({ days, today }: DailyForecastProps) {
                         <span aria-hidden="true">↑ </span>
                         {formatHour(day.sunrise)}
                         <span className="visually-hidden">, pôr do sol </span>
-                        <span aria-hidden="true"> · ↓ </span>
+                        <span aria-hidden="true">, ↓ </span>
                         {formatHour(day.sunset)}
                       </p>
                     )}

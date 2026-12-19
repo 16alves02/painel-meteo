@@ -71,7 +71,7 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
     <section className="panel panel-hourly" aria-labelledby="hourly-heading">
       <div className="panel-header">
         <h2 id="hourly-heading">Próximas {hours.length || 12} horas</h2>
-        <p className="panel-note">hora local · gota = prob. de precipitação</p>
+        <p className="panel-note">hora local, gota = prob. de precipitação</p>
       </div>
 
       {hours.length === 0 ? (
@@ -142,7 +142,7 @@ export function HourlyForecast({ hours, currentTime }: HourlyForecastProps) {
               </svg>
               <figcaption className="hourly-curve-caption" aria-hidden="true">
                 <span>
-                  máx. {formatTemperature(Math.max(...temperatures))} · mín.{' '}
+                  máx. {formatTemperature(Math.max(...temperatures))}, mín.{' '}
                   {formatTemperature(Math.min(...temperatures))} neste troço
                 </span>
                 <span>temperatura hora a hora, °C</span>

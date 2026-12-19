@@ -244,7 +244,7 @@ export default function App() {
             (CC BY 4.0). A previsão é uma estimativa de modelo - a estação mais
             próxima pode ler outra coisa, sobretudo no vento e na chuva.
           </p>
-          <p className="app-footer-tech">React + TypeScript + Vite · Vitest</p>
+          <p className="app-footer-tech">React + TypeScript + Vite, testes com Vitest</p>
         </footer>
       </div>
     </div>

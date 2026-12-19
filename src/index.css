@@ -132,7 +132,7 @@ a:hover {
 }
 
 .app[data-sky='golden'] .atmosphere {
-  background-color: #4c4468;
+  background-color: #3d4a63;
 }
 
 .app[data-sky='clear-night'] .atmosphere {
@@ -457,7 +457,7 @@ a:hover {
 
 .city-search-option.is-highlighted {
   background: var(--sheet-2);
-  box-shadow: inset 4px 0 0 var(--amber);
+  
 }
 
 .city-search-option-name {
@@ -956,7 +956,7 @@ a:hover {
 
 .daily-item.is-today {
   background: var(--amber-tint);
-  box-shadow: inset 4px 0 0 var(--amber);
+  
 }
 
 .daily-day-name {

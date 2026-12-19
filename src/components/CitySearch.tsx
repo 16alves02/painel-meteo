@@ -197,7 +197,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
                   </span>
                   <span className="city-search-option-coords" aria-hidden="true">
                     {Math.abs(place.latitude).toFixed(2).replace('.', ',')}°{' '}
-                    {place.latitude >= 0 ? 'N' : 'S'} ·{' '}
+                    {place.latitude >= 0 ? 'N' : 'S'}, {' '}
                     {Math.abs(place.longitude).toFixed(2).replace('.', ',')}°{' '}
                     {place.longitude >= 0 ? 'E' : 'O'}
                   </span>
