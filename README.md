@@ -25,13 +25,27 @@ hora local do local pesquisado (não na hora do navegador).
 - **Pesquisa de cidade** com sugestões em tempo real (geocoding da
   Open-Meteo, resultados em português), navegável por teclado
   (setas + Enter + Escape) com o padrão combobox/listbox.
-- **Condições atuais:** temperatura, sensação térmica, humidade relativa,
-  vento (velocidade em km/h e direção em ponto cardeal pt-PT) e descrição
-  das condições traduzida dos códigos WMO.
-- **Próximas 12 horas:** temperatura, condição e probabilidade de
-  precipitação hora a hora, com a hora em curso destacada como "Agora".
-- **Próximos 7 dias:** mínima/máxima com barra de amplitude térmica relativa
-  à semana, probabilidade máxima de precipitação e nascer/pôr do sol.
+- **Condições atuais:** temperatura gigante, sensação térmica (com a
+  diferença para a temperatura do ar), humidade relativa, vento em km/h
+  com bússola do rumo de onde sopra (ponto cardeal pt-PT e graus),
+  nascer/pôr do sol de hoje numa escala de luz 00:00-24:00 com a hora da
+  leitura marcada, coordenadas do local, código WMO e descrição das
+  condições traduzida dos códigos WMO.
+- **Boletim sobre a carta do céu do local:** a cor lisa do fundo, o
+  sol/lua como símbolo de carta e as marcas de precipitação/nevoeiro/
+  estrelas mudam com a condição e a hora reais devolvidas pela API (dia,
+  noite, luz dourada perto do nascer/pôr do sol, nublado, nevoeiro,
+  chuva, neve ou trovoada). Por cima, uma folha opaca de cantos retos com
+  grelha de coordenadas, curvas de nível e as coordenadas reais do local
+  nas margens - sem gradientes decorativos nem vidro fosco.
+- **Próximas 12 horas:** curva de temperatura como registo de instrumento
+  (papel pautado, marcas quadradas, hora em curso assinalada), tabela
+  horária com temperatura, condição e probabilidade de precipitação, e
+  um resumo do troço calculado dos mesmos valores (variação de
+  temperatura, hora de precipitação mais provável, condição dominante).
+- **Próximos 7 dias:** mínima/máxima com barra de amplitude térmica à
+  escala da semana (escala indicada por baixo da tabela), probabilidade
+  máxima de precipitação e nascer/pôr do sol.
 - **Estados completos:** carregamento, erro com botão de tentar novamente,
   pesquisa sem resultados e painéis vazios - nenhum estado deixa a página
   em branco ou sem explicação.
@@ -44,11 +58,17 @@ hora local do local pesquisado (não na hora do navegador).
 
 - **React + TypeScript (strict) + Vite.** Sem framework de CSS nem biblioteca
   de componentes: o CSS é próprio, com variáveis para a paleta.
-- **Identidade visual editorial clara**, alinhada com o portefólio
-  16alves02: fundo creme `#FDFDF1`/`#fafaf8`, tinta quase preta `#191919`,
-  laranja `#FF6B00`/`#ff6a2a`, cinzentos quentes `#aaa9a1`, tipografia
-  expressiva (Archivo em pesos fortes + IBM Plex Mono para rótulos e
-  números) e sombras duras deslocadas em vez de gradientes suaves.
+- **Linguagem visual de boletim/carta sinótica**, própria deste
+  mini-projeto: cor lisa do céu por tema (`data-sky`, derivado em
+  `src/lib/sky.ts` apenas da categoria WMO, do `is_day` e do nascer/pôr
+  do sol reais), grelha lat/long, curvas de nível e coordenadas do local
+  nas margens; folha de dados opaca azul-acinzentada com regras que
+  separam leituras em vez de cartões, cantos retos e sombra dura de
+  placa. Tipografia técnica IBM Plex (Sans Condensed nos títulos e
+  valores, Sans no texto, Mono nas coordenadas, horas e escalas),
+  números tabulares, ícones como símbolos de carta com contorno a tinta.
+  O texto sobre a folha e sobre cada cor de céu mantém contraste acima
+  de 4,5:1.
 - **Lógica pura separada da rede e da interface** (`src/lib/`):
   tradução dos códigos WMO, formatação pt-PT, seleção das próximas horas,
   construção de URLs e junção das séries da API são funções sem efeitos
@@ -98,8 +118,11 @@ A suite Vitest cobre a lógica pura de `src/lib/`:
   formatação de horas/dias a partir de cadeias ISO locais.
 - `forecast.test.ts` - seleção das próximas horas (hora em curso incluída,
   atravessar a meia-noite, série vazia, hora depois do fim da série),
-  construção das URLs da Open-Meteo, junção das séries paralelas e
-  geometria da barra de amplitude térmica.
+  construção das URLs da Open-Meteo, junção das séries paralelas,
+  geometria da barra de amplitude térmica e da curva horária.
+- `sky.test.ts` - tema do céu por condição e hora: dia/noite, luz
+  dourada só perto do nascer/pôr do sol reais e precipitação a mandar
+  sobre a hora do dia.
 
 Os componentes e os pedidos de rede não têm testes automatizados nesta
 versão; a verificação é manual no navegador (ver limitações).
@@ -120,6 +143,7 @@ src/
     api.ts                 pedidos à Open-Meteo (única camada de rede)
     forecast.ts            URLs, próximas horas, junção de séries
     format.ts              formatação pt-PT (temperaturas, vento, datas)
+    sky.ts                 tema da carta (cor do céu) a partir dos dados reais
     weatherCodes.ts        códigos WMO traduzidos para pt-PT
     types.ts               tipos partilhados
     *.test.ts              testes Vitest da lógica pura
@@ -136,7 +160,7 @@ src/
 - **Unidades fixas** em °C e km/h (decisão de âmbito, não limitação técnica).
 - **Sem testes de componentes/E2E**; apenas a lógica pura está coberta por
   testes automatizados.
-- As fontes (Archivo e IBM Plex Mono) são carregadas do Google Fonts; sem
+-  As fontes (IBM Plex) são carregadas do Google Fonts; sem
   rede, o painel cai para fontes do sistema mantendo o layout.
 
 ## Dados e licença dos dados

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildForecastUrl,
   buildGeocodingUrl,
+  hourlyCurvePoints,
   isCurrentHour,
   selectNextHours,
   temperatureRangeBar,
@@ -175,5 +176,39 @@ describe('temperatureRangeBar', () => {
   it('valores em falta devolvem null', () => {
     expect(temperatureRangeBar(null, 15, 0, 20)).toBeNull();
     expect(temperatureRangeBar(5, null, 0, 20)).toBeNull();
+  });
+});
+
+describe('hourlyCurvePoints', () => {
+  it('projeta temperaturas no viewBox, mais quente mais acima', () => {
+    const hours = makeHourly(12, 3).map((h, i) => ({ ...h, temperature: [10, 20, 15][i] ?? null }));
+    const points = hourlyCurvePoints(hours, 720, 140, 18);
+    expect(points).toHaveLength(3);
+    expect(points[0]).toMatchObject({ x: 0, y: 122, temperature: 10, index: 0 });
+    expect(points[1]).toMatchObject({ x: 360, y: 18, temperature: 20, index: 1 });
+    expect(points[2]?.x).toBe(720);
+    expect(points[2]?.y).toBeCloseTo(70);
+  });
+
+  it('omite horas sem temperatura mas mantém o alinhamento', () => {
+    const hours = makeHourly(12, 3).map((h, i) => ({
+      ...h,
+      temperature: i === 1 ? null : 10 + i,
+    }));
+    const points = hourlyCurvePoints(hours);
+    expect(points.map((p) => p.index)).toEqual([0, 2]);
+    expect(points[1]?.x).toBe(720);
+  });
+
+  it('sem amplitude térmica a curva fica a meio', () => {
+    const hours = makeHourly(12, 4).map((h) => ({ ...h, temperature: 12 }));
+    expect(hourlyCurvePoints(hours).every((p) => p.y === 70)).toBe(true);
+  });
+
+  it('série vazia ou com um só valor não desenha curva', () => {
+    expect(hourlyCurvePoints([])).toEqual([]);
+    expect(hourlyCurvePoints(makeHourly(12, 1))).toEqual([]);
+    const semDados = makeHourly(12, 3).map((h) => ({ ...h, temperature: null }));
+    expect(hourlyCurvePoints(semDados)).toEqual([]);
   });
 });

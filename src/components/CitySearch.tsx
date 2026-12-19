@@ -103,7 +103,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
   return (
     <div className="city-search">
       <label htmlFor="city-search-input" className="city-search-label">
-        Pesquisar cidade
+        Mudar de local
       </label>
       <div className="city-search-field">
         <svg
@@ -132,7 +132,7 @@ export function CitySearch({ onSelect }: CitySearchProps) {
           aria-autocomplete="list"
           aria-describedby={statusId}
           autoComplete="off"
-          placeholder="Ex.: Porto, Coimbra, Faro…"
+          placeholder="Nome da cidade - ex.: Porto"
           value={query}
           onChange={(event) => {
             const value = event.target.value;
@@ -194,6 +194,12 @@ export function CitySearch({ onSelect }: CitySearchProps) {
                   <span className="city-search-option-name">{place.name}</span>
                   <span className="city-search-option-meta">
                     {[place.admin1, place.country].filter(Boolean).join(', ')}
+                  </span>
+                  <span className="city-search-option-coords" aria-hidden="true">
+                    {Math.abs(place.latitude).toFixed(2).replace('.', ',')}°{' '}
+                    {place.latitude >= 0 ? 'N' : 'S'} ·{' '}
+                    {Math.abs(place.longitude).toFixed(2).replace('.', ',')}°{' '}
+                    {place.longitude >= 0 ? 'E' : 'O'}
                   </span>
                 </li>
               ))}

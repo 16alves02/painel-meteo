@@ -105,6 +105,52 @@ export function zipDaily(series: DailySeries): DailyPoint[] {
   }));
 }
 
+export interface CurvePoint {
+  /** Posição horizontal no viewBox da curva. */
+  x: number;
+  /** Posição vertical no viewBox (y cresce para baixo, como em SVG). */
+  y: number;
+  temperature: number;
+  /** Índice na série original, para alinhar com a lista de horas. */
+  index: number;
+}
+
+/**
+ * Geometria da curva de temperatura horária: projeta as temperaturas
+ * reais das próximas horas num viewBox SVG, com margem vertical para
+ * os pontos extremos não tocarem nas bordas. Horas sem temperatura
+ * são omitidas (a curva liga as vizinhas); série sem valores ou com
+ * um só valor não desenha curva e devolve [].
+ */
+export function hourlyCurvePoints(
+  hours: readonly HourlyPoint[],
+  width = 720,
+  height = 140,
+  paddingY = 18,
+): CurvePoint[] {
+  const present = hours
+    .map((point, index) => ({ temperature: point.temperature, index }))
+    .filter(
+      (point): point is { temperature: number; index: number } =>
+        point.temperature !== null && Number.isFinite(point.temperature),
+    );
+  if (present.length < 2 || hours.length < 2) return [];
+
+  const temperatures = present.map((point) => point.temperature);
+  const min = Math.min(...temperatures);
+  const max = Math.max(...temperatures);
+  const span = max - min;
+  const usableHeight = Math.max(height - paddingY * 2, 1);
+
+  return present.map((point) => ({
+    x: (point.index / (hours.length - 1)) * width,
+    // Sem amplitude térmica, a curva fica a meio da altura.
+    y: span === 0 ? height / 2 : paddingY + (1 - (point.temperature - min) / span) * usableHeight,
+    temperature: point.temperature,
+    index: point.index,
+  }));
+}
+
 /**
  * Posição relativa (0-100%) de um intervalo [min, max] dentro do
  * intervalo global da semana, para desenhar a barra de amplitude
